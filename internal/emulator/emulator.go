@@ -73,8 +73,12 @@ func (a *Amiga) start(addr string, disk []byte) error {
 		return fmt.Errorf("Xvfb did not start: %w", err)
 	}
 
+	// In its default, cycle-exact mode, FS-UAE 3.2.35 queues several events for
+	// each byte sent at 9600 baud. When its ten places are taken, it drops one. If
+	// that is the interrupt for the next byte, amircd's answer stops halfway.
+	// Accuracy 0 does not use the queue for this, and still emulates a 68020.
 	amiga := exec.Command("fs-uae",
-		"--base-dir="+filepath.Join(a.dir, "fs-uae"), "--amiga-model=A1200", "--kickstart-file=internal",
+		"--base-dir="+filepath.Join(a.dir, "fs-uae"), "--amiga-model=A1200", "--accuracy=0", "--kickstart-file=internal",
 		"--floppy-drive-0="+adf, "--floppy-drive-volume=0", "--serial-port=tcp://"+addr)
 	amiga.Env = append(os.Environ(), "DISPLAY=:"+strings.TrimSpace(number), "SDL_AUDIODRIVER=dummy")
 	amiga.Stdout, amiga.Stderr = &a.log, &a.log
