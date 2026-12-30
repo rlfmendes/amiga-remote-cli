@@ -1,0 +1,9 @@
+{
+  "name": "amirc",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "ubuntu",
+  "postCreateCommand": "go mod download",
+  "customizations": {
+    "vscode": { "extensions": ["golang.go"] }
+  }
+}

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>amirc</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <strong>amirc</strong>
+  <span id="status" role="status">Not connected</span>
+  <button id="disconnect" hidden>Disconnect</button>
+</header>
+<nav aria-label="Sections">
+  <button data-view="machine">Machine</button>
+  <button data-view="screen">Screen</button>
+  <button data-view="files">Files</button>
+  <button data-view="floppy">Floppy</button>
+  <button data-view="shell">Shell</button>
+  <button data-view="system">System</button>
+  <button data-view="memory">Memory</button>
+  <button data-view="debugger">Debugger</button>
+</nav>
+<main>
+  <p id="error" role="alert" hidden></p>
+  <p id="outdated" class="notice" hidden><span id="outdated-text"></span> <button id="update">Update amircd</button></p>
+
+  <section id="connect">
+    <h1>Connect to the Amiga</h1>
+    <form id="connect-form">
+      <label>Serial port <input id="port" list="ports" required autocomplete="off" spellcheck="false"></label>
+      <datalist id="ports"></datalist>
+      <p class="hint" id="port-hint"></p>
+      <label>Method
+        <select id="method">
+          <option value="auto">Find out by itself</option>
+          <option value="agent">amircd, running on the Amiga</option>
+          <option value="sad">ROM debugger of Kickstart 3.0 and later (SAD)</option>
+          <option value="wack">ROM debugger of Kickstart 1.x and 2.x (ROM-Wack)</option>
+        </select>
+      </label>
+      <details>
+        <summary>More options</summary>
+        <label>Rate amircd was started with <input id="baud" type="number" min="300" value="9600"></label>
+        <label>Highest rate to switch to <input id="fast" type="number" min="0" value="38400"></label>
+        <label class="check"><input id="crash" type="checkbox"> Catch an Amiga that is blinking its power LED after a crash</label>
+      </details>
+      <button class="primary" id="go">Connect</button>
+    </form>
+    <h2>Nothing on the Amiga yet?</h2>
+    <p>amircd is the program for the Amiga. Copy it there in any way you have, or boot the Amiga from its disk.</p>
+    <p class="bar">
+      <button class="save-agent" data-name="amircd">Save program</button>
+      <button class="save-agent" data-name="amircd.adf">Save boot disk</button>
+    </p>
+  </section>
+
+  <section id="machine" hidden>
+    <h1>Machine</h1>
+    <dl id="facts"></dl>
+    <h2>Memory</h2>
+    <table><thead><tr><th>From</th><th>To</th><th>Type</th><th class="num">Free</th><th>In use</th><th>Name</th></tr></thead><tbody id="regions"></tbody></table>
+    <h2>amircd, the program for the Amiga</h2>
+    <p id="agent-state"></p>
+    <form id="install-form" class="bar">
+      <label>Install as <input id="install-path" required autocomplete="off" spellcheck="false"></label>
+      <button id="install">Install</button>
+    </form>
+    <p class="bar">
+      <button id="update-too" class="agent-only">Update</button>
+      <button id="quit" class="agent-only">Quit amircd</button>
+      <button class="save-agent" data-name="amircd">Save program</button>
+      <button class="save-agent" data-name="amircd.adf">Save boot disk</button>
+    </p>
+    <p class="hint">The save buttons put a file on this computer. Copy the program to the Amiga in any way you have, or write the boot disk to a floppy.</p>
+    <h2>Kickstart ROM</h2>
+    <p><button id="rom">Save the ROM</button></p>
+    <p class="hint">This takes some minutes with amircd, and over an hour with ROM-Wack. The rest of this page waits until the download ends.</p>
+    <h2>Restart</h2>
+    <p><button id="reboot" class="danger">Reboot the Amiga</button></p>
+  </section>
+
+  <section id="screen" hidden>
+    <h1>Screen</h1>
+    <div class="bar">
+      <button id="shot">Take a screenshot</button>
+      <button id="full">Full screen</button>
+      <button id="save-shot">Save picture</button>
+      <span class="agent-only">Hold: <button id="lamiga" aria-pressed="false">Left Amiga</button> <button id="ramiga" aria-pressed="false">Right Amiga</button></span>
+      <span id="shot-info" class="hint"></span>
+    </div>
+    <div id="picture" tabindex="0" aria-label="The Amiga's screen. Click and type to control it."><canvas id="canvas" width="0" height="0"></canvas><span id="pointer" hidden></span></div>
+    <p class="hint agent-only">Your mouse and keyboard control the Amiga while the picture has the focus; Ctrl+Esc gives the keyboard back. The Command or Windows keys are the Amiga keys, and so is the right Ctrl key. F12 is Help.</p>
+  </section>
+
+  <section id="files" hidden>
+    <h1>Files</h1>
+    <div class="bar">
+      <button id="up">Parent</button>
+      <input id="dir" aria-label="Directory" spellcheck="false">
+      <button id="new-dir">New directory</button>
+      <button id="send">Send files…</button>
+      <input id="picker" type="file" multiple hidden>
+    </div>
+    <form class="notice bar" id="mount-form">
+      <span id="mount-off" class="bar">
+        <label>Folder of this computer <input id="mount-dir" required spellcheck="false" autocomplete="off"></label>
+        <label>Disk name <input id="mount-name" size="12" maxlength="30" placeholder="as the folder" spellcheck="false" autocomplete="off"></label>
+        <label class="check"><input id="mount-ro" type="checkbox"> Read only</label>
+        <button id="mount">Show as a disk on the Amiga</button>
+      </span>
+      <span id="mount-on" class="bar" hidden><span id="mount-text"></span> <button type="button" id="unmount">Take the disk away</button></span>
+    </form>
+    <div class="columns">
+      <ul id="volumes" aria-label="Volumes and assigns"></ul>
+      <div id="drop"><table><thead><tr><th>Name</th><th class="num">Size</th><th>Protection</th><th>Changed</th><th></th></tr></thead><tbody id="entries"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="floppy" hidden>
+    <h1>Floppy</h1>
+    <div class="bar">
+      <label>Drive <select id="drive"><option>DF0:</option><option>DF1:</option><option>DF2:</option><option>DF3:</option></select></label>
+      <button id="floppy-look">What is in it?</button>
+      <button id="floppy-read">Copy floppy to ADF</button>
+      <button id="floppy-write" class="danger">Write ADF to floppy…</button>
+      <input id="adf-picker" type="file" accept=".adf" hidden>
+    </div>
+    <p id="floppy-text" role="status"></p>
+    <p id="floppy-running" hidden><progress id="floppy-bar" aria-label="Copied"></progress> <span id="floppy-count"></span> <button id="floppy-stop">Stop</button></p>
+    <p><a id="save-adf" hidden>Save the image</a></p>
+    <p class="hint">Writing erases the floppy, and checks every track. A full disk takes some minutes; empty parts go faster. Leave the disk in the drive until the copy ends.</p>
+  </section>
+
+  <section id="shell" hidden>
+    <h1>Shell</h1>
+    <pre id="output" aria-live="polite"></pre>
+    <form id="shell-form"><label for="line" id="prompt">SYS:&gt;</label><input id="line" autocomplete="off" spellcheck="false"><button id="stop" type="button" hidden>Interrupt</button></form>
+    <p class="hint">Commands show their output when they finish, and cannot ask for input.</p>
+  </section>
+
+  <section id="system" hidden>
+    <h1>System</h1>
+    <div class="bar" id="kinds">
+      <button data-kind="tasks">Tasks</button><button data-kind="libs">Libraries</button><button data-kind="devs">Devices</button><button data-kind="resources">Resources</button><button data-kind="ports">Message ports</button>
+    </div>
+    <table><thead><tr><th>Address</th><th class="num">Priority</th><th id="extra-head">State</th><th>Name</th></tr></thead><tbody id="nodes"></tbody></table>
+  </section>
+
+  <section id="memory" hidden>
+    <h1>Memory</h1>
+    <form class="bar" id="mem-form">
+      <button type="button" id="mem-back">Back</button>
+      <label>Address <input id="addr" value="00000000" size="10" spellcheck="false"></label>
+      <button>Show</button>
+      <button type="button" id="mem-next">Forward</button>
+    </form>
+    <pre id="dump"></pre>
+    <form class="bar" id="poke-form">
+      <label>Write at <input id="poke-addr" size="10" required spellcheck="false"></label>
+      <label>Bytes <input id="poke-hex" placeholder="4E71 4E75" required spellcheck="false"></label>
+      <button>Write</button>
+    </form>
+  </section>
+
+  <section id="debugger" hidden>
+    <h1>Debugger</h1>
+    <div id="dbg-off"><p>The Amiga is running normally, through amircd.</p><p>You can stop it in the debugger that is built into its ROM. AmigaOS continues once you resume it.</p><button id="enter">Enter the ROM debugger</button></div>
+    <div id="dbg-on"><pre id="regs"></pre><button id="resume">Resume AmigaOS</button> <span id="installer" hidden>The Machine page can install amircd, and AmigaOS then runs again.</span></div>
+  </section>
+
+  <p id="needs-agent" hidden>This needs amircd running on the Amiga; the ROM debugger cannot do it. From ROM-Wack, the Machine page can install it. Without a connection to ROM-Wack, save the program or a boot disk there and take it to the Amiga.</p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

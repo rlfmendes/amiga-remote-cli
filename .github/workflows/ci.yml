@@ -1,0 +1,43 @@
+name: CI
+on:
+  push:
+  pull_request:
+# The steps are in tools/ci, so that they run the same on your own computer.
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: go run ./tools/ci vet test
+  build:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: go run ./tools/ci cross-vet build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: amirc
+          path: dist/
+  # In the dev container, on both kinds of processor that it is used on. A Mac
+  # with Apple silicon runs the ARM one.
+  amiga:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t amirc-dev .devcontainer
+      - run: docker run --rm --user root -v "$PWD:/work" -w /work amirc-dev go run ./tools/ci test amiga emulator
